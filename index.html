@@ -40,6 +40,20 @@ label{font-weight:700;display:block}textarea{resize:vertical}.actions{margin-top
 }
 .brand-title h1{font-size:25px}.brand-tagline{font-size:13px;opacity:.9;margin-top:2px}.header-settings{background:transparent!important;color:#fff!important;font-size:22px;padding:8px;margin:0}.theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 14px}.theme-option{padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left}.theme-option.active{border-color:var(--purple);box-shadow:0 0 0 2px #7046a522}.swatches{display:flex;gap:5px;margin-top:6px}.swatch{width:20px;height:20px;border-radius:50%;border:1px solid #0002}.settings-section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.color-row{display:grid;grid-template-columns:1fr 82px;gap:10px;align-items:center}.color-row input[type=color]{width:82px;height:42px;padding:2px}.preview-box{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--card)}
 .points-progress{margin:8px 0 4px}.progress-track{height:10px;background:#eee8e2;border-radius:999px;overflow:hidden}.progress-fill{height:100%;background:var(--purple);border-radius:999px;transition:width .2s ease}.progress-label{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+
+.welcome-intro{padding:20px 22px;background:linear-gradient(135deg,#f4edfc,#fffaf0);border:2px solid #e3d4f2}
+.welcome-intro h2{font-size:clamp(21px,3vw,27px);color:#3b2850;margin:0 0 8px}
+.welcome-intro p{font-size:16px;line-height:1.55;margin:0;color:#51475a}
+.link-button{background:transparent;color:var(--purple);padding:6px 4px;margin:0;text-decoration:underline;font-size:14px}
+.legal-links{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.welcome-logo{display:block;width:clamp(220px,65vw,320px);height:auto;margin:18px auto 4px}
+.legal-view h2{font-size:24px;color:#3b2850}
+.legal-view h3{color:#3b2850}
+.legal-view p,.legal-view li{line-height:1.55;color:#3d3644}
+.legal-view ul{padding-left:22px}
+.danger-zone{border:1px solid #e5b4b4;background:#fdf2f2;border-radius:12px;padding:12px;margin-top:12px}
+.delete-warning{background:#fdf2f2;border:1px solid #e5b4b4;border-radius:10px;padding:12px;line-height:1.5}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -50,6 +64,10 @@ label{font-weight:700;display:block}textarea{resize:vertical}.actions{margin-top
   <button class="secondary small" onclick="contactSupport()" aria-label="Contact Support">📧 Contact / Support</button>
   <button class="header-settings" onclick="openSettings()" aria-label="App Settings">⚙️</button>
 </header>
+<section class="card welcome-intro" id="welcomeIntro" aria-labelledby="welcomeIntroTitle">
+  <h2 id="welcomeIntroTitle">Track Apps &bull; Build Streaks &bull; Stay Motivated</h2>
+  <p>Juggling a whole hoard of apps? Streak Goblin keeps your streaks, points, and goals in one cozy place &mdash; point and reward apps, games, language lessons, whatever you check in on daily. Pick what each app tracks (streaks, points, both, or neither), tap off today&rsquo;s check-ins, and never lose a streak to &ldquo;wait, did I do that today?&rdquo; &#128009;</p>
+</section>
 <section class="card" id="accountCard" aria-labelledby="accountTitle">
   <h2 id="accountTitle">☁️ Cloud account</h2>
   <p class="meta">Sign in to prepare your account for syncing. Your apps and settings will be saved to your account.</p>
@@ -58,12 +76,16 @@ label{font-weight:700;display:block}textarea{resize:vertical}.actions{margin-top
     <label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters">
     <button type="button" onclick="goblinSignIn()">Sign In</button>
     <button type="button" class="secondary" onclick="goblinCreateAccount()">Create Account</button>
+    <div><button type="button" class="link-button" onclick="goblinForgotPassword()">Forgot password?</button></div>
   </div>
   <div id="accountSignedIn" hidden>
     <p>Signed in as <strong id="accountUserEmail"></strong></p>
     <button type="button" class="secondary" onclick="goblinSignOut()">Sign Out</button>
   </div>
   <p class="meta" id="accountMessage" role="status" aria-live="polite"></p>
+  <div class="legal-links"><button type="button" class="link-button" onclick="showLegal('privacy')">Privacy Policy</button> &middot; <button type="button" class="link-button" onclick="showLegal('terms')">Terms of Service</button></div>
+  <div id="welcomeLogoWrap"><img class="welcome-logo" id="welcomeLogo" alt="Streak Goblin logo"></div>
+  <script>document.getElementById('welcomeLogo').src=document.querySelector('.brand-logo').src;</script>
 </section>
 <div id="appShell" hidden>
 <section id="emptyWelcome" class="welcome-card" hidden aria-labelledby="welcomeTitle">
@@ -81,6 +103,69 @@ label{font-weight:700;display:block}textarea{resize:vertical}.actions{margin-top
 <div id="dashboard" class="card"></div>
 <div id="list"></div>
 </div>
+
+<section class="card legal-view" id="privacyView" hidden aria-labelledby="privacyTitle">
+  <button type="button" class="secondary" onclick="hideLegal()">&larr; Back to Streak Goblin</button>
+  <h2 id="privacyTitle">Streak Goblin Privacy Policy</h2>
+  <p class="meta">Effective date: December 27, 2026</p>
+  <p>Streak Goblin (&ldquo;the app&rdquo;) is a personal tracker for apps you check in on daily, such as point and reward apps, games, and learning apps. This policy explains, in plain language, what information the app collects and how it is used. Questions? Email <a href="mailto:streakgoblin@thedragonspantry.com">streakgoblin@thedragonspantry.com</a>.</p>
+  <h3>What we collect</h3>
+  <ul>
+    <li><strong>Account information:</strong> the email address and password you use to create your account. Passwords are handled by our login provider, Firebase (a Google service), and are never visible to us.</li>
+    <li><strong>Tracker information you enter:</strong> the apps you add, your streaks, points, goals, and any notes you choose to save.</li>
+    <li><strong>Basic technical information:</strong> information needed to keep you logged in and the app working, such as session cookies or local storage on your device.</li>
+  </ul>
+  <p>We do not ask for your bank information, payment details, or passwords for any reward app. Never enter those into Streak Goblin.</p>
+  <h3>How we use it</h3>
+  <p>Your information is used only to run the app for you: signing you in, saving your tracker, and showing your streaks, points, and goals back to you.</p>
+  <h3>What we don&rsquo;t do</h3>
+  <ul>
+    <li>We do not sell your personal information.</li>
+    <li>We do not use your information for advertising.</li>
+    <li>We do not share your tracker information with the reward apps you list, or with anyone else, except the service providers needed to host the app and store your account (Firebase for login/cloud storage, and GitHub Pages for website hosting).</li>
+  </ul>
+  <h3>Your choices</h3>
+  <ul>
+    <li>You can edit or delete the apps, streaks, points, and goals in your tracker at any time.</li>
+    <li>You can delete your account and its saved information yourself at any time in the app, using the &ldquo;Delete my account&rdquo; option. You may be asked to re-enter your password to confirm it&rsquo;s you. Deletion is permanent and cannot be undone. If you can&rsquo;t sign in, email <a href="mailto:streakgoblin@thedragonspantry.com">streakgoblin@thedragonspantry.com</a> for help.</li>
+  </ul>
+  <h3>Children</h3>
+  <p>Streak Goblin is intended for users 18 and older. We do not knowingly collect information from children.</p>
+  <h3>Security</h3>
+  <p>We use reputable providers for login and cloud storage, but no online service can guarantee perfect security. Use a password you don&rsquo;t reuse elsewhere.</p>
+  <h3>Changes</h3>
+  <p>If this policy changes, the updated version will be posted here with a new effective date.</p>
+  <button type="button" class="secondary" onclick="hideLegal()">&larr; Back to Streak Goblin</button>
+</section>
+<section class="card legal-view" id="termsView" hidden aria-labelledby="termsTitle">
+  <button type="button" class="secondary" onclick="hideLegal()">&larr; Back to Streak Goblin</button>
+  <h2 id="termsTitle">Streak Goblin Terms of Service</h2>
+  <p class="meta">Effective date: December 27, 2026</p>
+  <p>By creating an account or using Streak Goblin (&ldquo;the app&rdquo;), you agree to these terms. Questions? Email <a href="mailto:streakgoblin@thedragonspantry.com">streakgoblin@thedragonspantry.com</a>.</p>
+  <h3>What Streak Goblin is</h3>
+  <p>Streak Goblin is a free, personal tracking tool. It helps you record your streaks, points, and goals for apps you use, such as point and reward apps, games, and learning apps. It is provided &ldquo;as is,&rdquo; as a hobby project, with no guarantee that it will always be available or error-free.</p>
+  <h3>What Streak Goblin is not</h3>
+  <ul>
+    <li>Streak Goblin is <strong>not affiliated with, endorsed by, or connected to</strong> any app you track in it. Those apps belong to their own companies, and their own terms and privacy policies apply to them.</li>
+    <li>Streak Goblin does not earn points for you, log into other apps for you, or guarantee any earnings, rewards, streaks, or payouts. What you earn depends entirely on the other apps and your use of them.</li>
+    <li>Nothing in the app is financial advice.</li>
+  </ul>
+  <h3>Your account</h3>
+  <ul>
+    <li>You must be 18 or older to use Streak Goblin.</li>
+    <li>Keep your login details to yourself; you are responsible for activity under your account.</li>
+    <li>The information you enter is your responsibility. Streak Goblin only records what you type in.</li>
+  </ul>
+  <h3>Acceptable use</h3>
+  <p>Don&rsquo;t use the app to break the law, attempt to break into the app or other people&rsquo;s accounts, or disrupt the service for others. We may suspend or delete accounts that do.</p>
+  <h3>Availability and changes</h3>
+  <p>We may update, change, or discontinue the app or these terms at any time. If the terms change, the updated version will be posted here with a new effective date, and continuing to use the app means you accept the updated terms.</p>
+  <h3>Liability</h3>
+  <p>To the fullest extent allowed by law, Streak Goblin and its creator are not liable for lost points, lost streaks, missed check-ins, lost data, or any other damages arising from use of the app. Your sole remedy for dissatisfaction with the app is to stop using it and delete your account in the app.</p>
+  <h3>Contact</h3>
+  <p><a href="mailto:streakgoblin@thedragonspantry.com">streakgoblin@thedragonspantry.com</a></p>
+  <button type="button" class="secondary" onclick="hideLegal()">&larr; Back to Streak Goblin</button>
+</section>
 </main>
 
 <div id="modal" class="modal" onclick="if(event.target===this)hideModal()">
@@ -356,7 +441,12 @@ function openSettings(reopen=false){
       <p class="meta">Pick your colors above. The preview updates instantly.</p>
     </div>
     <div id="settingsPreview" class="preview-box"><b>Preview</b><div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button id="settingsPreviewButton" type="button">Example Button</button></div></div>
-    <div class="actions"><button onclick="applyCustomSettings()">Save Appearance</button><button class="secondary" onclick="cancelSettings()">Cancel</button></div>`);
+    <div class="actions"><button onclick="applyCustomSettings()">Save Appearance</button><button class="secondary" onclick="cancelSettings()">Cancel</button></div>
+    <div class="settings-section"><h3>\u{1F4DC} Privacy &amp; Terms</h3>
+      <button type="button" class="secondary" onclick="hideModal();showLegal('privacy')">Privacy Policy</button>
+      <button type="button" class="secondary" onclick="hideModal();showLegal('terms')">Terms of Service</button>
+    </div>
+    ${accountSettingsHtml()}`);
   const pb=document.getElementById('settingsPreview');
   const pbtn=document.getElementById('settingsPreviewButton');
   if(pb) pb.style.background=bg;
@@ -384,6 +474,46 @@ function cancelSettings(){
   hideModal();
 }
 
+
+function showLegal(which){
+  document.getElementById('privacyView').hidden=which!=='privacy';
+  document.getElementById('termsView').hidden=which!=='terms';
+  document.getElementById('accountCard').hidden=true;
+  document.getElementById('welcomeIntro').hidden=true;
+  document.getElementById('appShell').hidden=true;
+  if(location.hash!=='#'+which)history.replaceState(null,'','#'+which);
+  window.scrollTo(0,0);
+}
+function hideLegal(){
+  document.getElementById('privacyView').hidden=true;
+  document.getElementById('termsView').hidden=true;
+  document.getElementById('accountCard').hidden=false;
+  const signedIn=typeof goblinAuth!=='undefined'&&goblinAuth.currentUser;
+  document.getElementById('welcomeIntro').hidden=!!signedIn;
+  document.getElementById('appShell').hidden=!signedIn;
+  history.replaceState(null,'',location.pathname+location.search);
+}
+function accountSettingsHtml(){
+  const signedIn=typeof goblinAuth!=='undefined'&&goblinAuth.currentUser;
+  if(!signedIn)return `<div class="settings-section"><h3>👤 Account</h3><p class="meta">Sign in to manage your account.</p></div>`;
+  return `<div class="settings-section"><h3>👤 Account</h3>
+    <p class="meta">Signed in as ${esc(goblinAuth.currentUser.email||'')}</p>
+    <div class="danger-zone"><b>Delete my account</b>
+    <p class="meta">Permanently deletes your login and all your saved Streak Goblin data. This can't be undone.</p>
+    <button type="button" class="danger" onclick="openDeleteAccount()">Delete my account</button></div></div>`;
+}
+function openDeleteAccount(){
+  const user=typeof goblinAuth!=='undefined'?goblinAuth.currentUser:null;
+  if(!user){accountMessage('Sign in first, then open Settings to delete your account.');return;}
+  openModal(`<h2>🗑️ Delete my account</h2>
+    <div class="delete-warning"><b>This can't be undone.</b><br>Your Streak Goblin login and all your saved data — apps, streaks, points, goals, and settings — will be permanently deleted.</div>
+    <p>Signed in as <strong>${esc(user.email||'')}</strong></p>
+    <label for="deletePassword">Enter your password to confirm it's you</label>
+    <input id="deletePassword" type="password" autocomplete="current-password" placeholder="Your password">
+    <p class="meta" id="deleteMessage" role="status" aria-live="polite"></p>
+    <div class="actions"><button type="button" class="danger" id="deleteConfirmBtn" onclick="confirmDeleteAccount()">Yes, delete my account forever</button>
+    <button type="button" class="secondary" onclick="hideModal()">Cancel — keep my account</button></div>`);
+}
 function resetDemo(){if(confirm('Reset all test data?')){localStorage.removeItem(KEY);location.reload()}}
 applySettings();
 render();
@@ -409,12 +539,63 @@ let cloudLoading=false;
 function accountMessage(message){const el=document.getElementById('accountMessage');if(el)el.textContent=message||'';}
 function accountCredentials(){return {email:document.getElementById('accountEmail').value.trim(),password:document.getElementById('accountPassword').value};}
 function cloudDoc(){const u=goblinAuth.currentUser;if(!u)throw new Error('Sign in required');return goblinDb.collection('users').doc(u.uid)}
-function queueCloudSave(){if(cloudLoading||!goblinAuth.currentUser)return;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(async()=>{try{await cloudDoc().set({apps,settings,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});accountMessage('All changes saved to your account.')}catch(e){accountMessage('Cloud save failed: '+(e.message||'Check Firestore rules.'));}},500)}
+function queueCloudSave(){if(cloudLoading||window.goblinDeleting||!goblinAuth.currentUser)return;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(async()=>{try{await cloudDoc().set({apps,settings,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});accountMessage('All changes saved to your account.')}catch(e){accountMessage('Cloud save failed: '+(e.message||'Check Firestore rules.'));}},500)}
 async function loadCloudData(user){cloudLoading=true;accountMessage('Loading your account…');try{const snap=await goblinDb.collection('users').doc(user.uid).get();if(snap.exists){const data=snap.data()||{};apps=Array.isArray(data.apps)?data.apps:[];settings=Object.assign({theme:'goblin',custom:false,bg:null,button:null,accent:null,currency:'USD'},data.settings||{});}else{apps=[];settings={theme:'goblin',custom:false,bg:null,button:null,accent:null,currency:'USD'};await goblinDb.collection('users').doc(user.uid).set({apps,settings,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}applySettings();render();document.getElementById('emptyWelcome').hidden=apps.length!==0;accountMessage('Signed in. Your account is ready.');}catch(e){apps=[];render();accountMessage('Could not load cloud data: '+(e.message||'Check Firestore rules.'));}finally{cloudLoading=false;}}
 async function goblinSignIn(){const {email,password}=accountCredentials();if(!email||!password){accountMessage('Enter your email and password.');return;}accountMessage('Signing in…');try{await goblinAuth.signInWithEmailAndPassword(email,password);}catch(e){accountMessage(e.message||'Could not sign in.');}}
 async function goblinCreateAccount(){const {email,password}=accountCredentials();if(!email||!password){accountMessage('Enter your email and choose a password.');return;}if(password.length<6){accountMessage('Firebase requires a password of at least 6 characters.');return;}accountMessage('Creating account…');try{await goblinAuth.createUserWithEmailAndPassword(email,password);}catch(e){accountMessage(e.message||'Could not create account.');}}
 async function goblinSignOut(){try{await goblinAuth.signOut();}catch(e){accountMessage(e.message||'Could not sign out.');}}
-goblinAuth.onAuthStateChanged(async user=>{document.getElementById('accountSignedOut').hidden=!!user;document.getElementById('accountSignedIn').hidden=!user;document.getElementById('accountUserEmail').textContent=user?.email||'';document.getElementById('appShell').hidden=!user;if(user){await loadCloudData(user);}else{clearTimeout(cloudSaveTimer);apps=[];settings={theme:'goblin',custom:false,bg:null,button:null,accent:null,currency:'USD'};applySettings();render();document.getElementById('emptyWelcome').hidden=true;accountMessage('Sign in to open your dashboard.');}});
+
+async function goblinForgotPassword(){
+  const email=document.getElementById('accountEmail').value.trim();
+  if(!email){accountMessage('Type your email address above first, then tap "Forgot password?" and we will email you a reset link.');document.getElementById('accountEmail').focus();return;}
+  accountMessage('Sending password reset email…');
+  try{
+    await goblinAuth.sendPasswordResetEmail(email);
+    accountMessage('Check your email — if an account exists for '+email+', a password reset link is on its way. (Check spam/junk too!)');
+  }catch(e){
+    if(e.code==='auth/invalid-email')accountMessage('That email address doesn\'t look quite right — check it and try again.');
+    else if(e.code==='auth/too-many-requests')accountMessage('Too many tries just now — wait a little while, then try again.');
+    else accountMessage('Could not send the reset email: '+(e.message||'Please try again.'));
+  }
+}
+async function confirmDeleteAccount(){
+  const user=goblinAuth.currentUser;
+  const msg=document.getElementById('deleteMessage');
+  const btn=document.getElementById('deleteConfirmBtn');
+  const say=m=>{if(msg)msg.textContent=m;};
+  if(!user){say('You are not signed in anymore. Close this and sign in again.');return;}
+  const password=document.getElementById('deletePassword').value;
+  if(!password){say('Enter your password to confirm.');return;}
+  if(btn)btn.disabled=true;
+  say('Checking your password…');
+  try{
+    const credential=firebase.auth.EmailAuthProvider.credential(user.email,password);
+    await user.reauthenticateWithCredential(credential);
+  }catch(e){
+    if(btn)btn.disabled=false;
+    if(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential')say('That password doesn\'t match this account. Nothing was deleted — try again.');
+    else if(e.code==='auth/too-many-requests')say('Too many tries just now — wait a little while, then try again. Nothing was deleted.');
+    else say('Could not confirm your password: '+(e.message||'Please try again.')+' Nothing was deleted.');
+    return;
+  }
+  window.goblinDeleting=true;
+  clearTimeout(cloudSaveTimer);
+  try{
+    say('Deleting your saved data…');
+    await goblinDb.collection('users').doc(user.uid).delete();
+    say('Deleting your login…');
+    await user.delete();
+    hideModal();
+    accountMessage('Your account and saved data have been deleted. Sorry to see you go — the Goblin will miss you. 🐉');
+  }catch(e){
+    window.goblinDeleting=false;
+    if(btn)btn.disabled=false;
+    if(e.code==='auth/requires-recent-login')say('For your safety, sign out, sign back in, then try deleting again. Your login was not deleted.');
+    else say('Something went wrong while deleting: '+(e.message||'Please try again.')+' If this keeps happening, email streakgoblin@thedragonspantry.com for help.');
+  }
+}
+goblinAuth.onAuthStateChanged(async user=>{document.getElementById('accountSignedOut').hidden=!!user;document.getElementById('accountSignedIn').hidden=!user;document.getElementById('accountUserEmail').textContent=user?.email||'';document.getElementById('welcomeIntro').hidden=!!user||!document.getElementById('privacyView').hidden||!document.getElementById('termsView').hidden;document.getElementById('welcomeLogoWrap').hidden=!!user;if(document.getElementById('privacyView').hidden&&document.getElementById('termsView').hidden)document.getElementById('appShell').hidden=!user;if(user){await loadCloudData(user);}else{clearTimeout(cloudSaveTimer);apps=[];settings={theme:'goblin',custom:false,bg:null,button:null,accent:null,currency:'USD'};applySettings();render();document.getElementById('emptyWelcome').hidden=true;accountMessage('Sign in to open your dashboard.');}});
 </script>
+<script>if(location.hash==='#privacy')showLegal('privacy');else if(location.hash==='#terms')showLegal('terms');</script>
 </body>
 </html>
