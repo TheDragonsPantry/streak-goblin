@@ -264,7 +264,7 @@ function render(){
   ${a.tasks.map(t=>`<label class="task"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${a.id}','${t.id}')"> ${esc(t.name)}</label>`).join('')}
   ${a.code?`<div class="info">🎟️ <b>Invite Code</b> <code>${esc(a.code)}</code><button class="small" onclick="copyValue('${esc(a.code)}')">📋 Copy</button></div>`:''}
   ${a.link?`<div class="info">🔗 <b>Invite Link</b> <code>${esc(a.link)}</code><button class="small" onclick="copyValue('${esc(a.link)}')">📋 Copy</button></div>`:''}
-  ${(a.type==='rewards'||a.type==='receipts')?`<div class="actions"><button onclick="points('${a.id}')">Enter Ending Points</button><button class="secondary" onclick="changeGoal('${a.id}')">🎯 Change Goal</button><button class="secondary" onclick="cashout('${a.id}')">Cash Out</button><button class="secondary" onclick="cashoutHistory('${a.id}')">📜 Cash Out History</button></div>`:''}
+  ${(a.type==='rewards'||a.type==='receipts')?`<div class="actions"><button onclick="points('${a.id}')">Enter Ending Points</button><button class="secondary" onclick="changeGoal('${a.id}')">🎯 Change Goal</button><button class="secondary" onclick="cashout('${a.id}')">Cash Out</button><button class="secondary" onclick="cashoutHistory('${a.id}')">📜 Cash Out History</button><button class="secondary" onclick="pointsHistory('${a.id}')">📈 Points History</button></div>`:''}
   <div class="actions">${(a.streakMode==='none'||(a.streakMode==null&&a.trackStreak===false))?'':`<button onclick="continueStreak('${a.id}')">🔥 Continue Streak</button><button class="secondary" onclick="week('${a.id}')">📅 Week</button>`}<button class="secondary" onclick="editApp('${a.id}')">✏️ Edit</button></div>
   </div>
  </div>`).join(''):'<div class="empty">No apps yet. Add your first app!</div>';
@@ -306,7 +306,7 @@ function createApp(){
  const a={id:crypto.randomUUID(),name:document.getElementById('n').value.trim()||'Unnamed App',type:document.getElementById('ty').value,
   baseStreak:starting+(yes&&starting===0?1:0),streak:starting+(yes&&starting===0?1:0),baseDate:yes?today():addDays(today(),-1),history:{},tasks:tasks.length?tasks:[{id:crypto.randomUUID(),name:'Daily check-in',done:false}],
   code:document.getElementById('co').value.trim(),link:document.getElementById('li').value.trim(),
-  balance:+(document.getElementById('bal')?.value||0),goal:+(document.getElementById('goal')?.value||0),unit:document.querySelector('input[name=unit]:checked')?.value||'points',streakMode:document.getElementById('streakMode')?.value||'continuous',cycleLength:Math.max(1,Math.min(365,+(document.getElementById('cycleLength')?.value||7))),resetIfMissed:document.getElementById('resetIfMissed')?.checked??true,trackStreak:true,cashouts:[],earnings:{}};
+  balance:+(document.getElementById('bal')?.value||0),goal:+(document.getElementById('goal')?.value||0),unit:document.querySelector('input[name=unit]:checked')?.value||'points',streakMode:document.getElementById('streakMode')?.value||'continuous',cycleLength:Math.max(1,Math.min(365,+(document.getElementById('cycleLength')?.value||7))),resetIfMissed:document.getElementById('resetIfMissed')?.checked??true,trackStreak:true,cashouts:[],earnings:{},pointsHistory:[]};
  if(yes)a.history[today()]='complete';
  apps.push(a);hideModal();save();
 }
@@ -346,7 +346,8 @@ function week(id){
 }
 function setDay(id,d,v){const a=A(id);if(v==='untracked')delete a.history[d];else a.history[d]=v;save();week(id)}
 function points(id){const a=A(id);openModal(`<h2>💰 Enter Ending ${isMoney(a)?'Balance':'Points'}</h2><p>Starting balance: <b>${unitAmount(a,a.balance)}</b></p><label>Ending balance<input id="ep" type="number" min="0" step="0.01" value="${a.balance||0}"></label><button onclick="savePoints('${id}')">Calculate & Save</button><button class="secondary" onclick="hideModal()">Cancel</button>`)}
-function savePoints(id){const a=A(id),end=+(document.getElementById('ep').value||0),start=+(a.balance||0);a.earnings[today()]=(a.earnings[today()]||0)+(end-start);a.balance=end;hideModal();save()}
+function logPoints(a,total,change,kind,extra){a.pointsHistory=Array.isArray(a.pointsHistory)?a.pointsHistory:[];a.pointsHistory.push(Object.assign({at:new Date().toISOString(),date:today(),total:Math.round(total*100)/100,change:Math.round(change*100)/100,kind},extra||{}));if(a.pointsHistory.length>200)a.pointsHistory=a.pointsHistory.slice(-200)}
+function savePoints(id){const a=A(id),end=+(document.getElementById('ep').value||0),start=+(a.balance||0);a.earnings=a.earnings||{};a.earnings[today()]=(a.earnings[today()]||0)+(end-start);a.balance=end;logPoints(a,end,end-start,'points');hideModal();save()}
 function changeGoal(id){const a=A(id);openModal(`<h2>🎯 Change Goal</h2><p>Current goal: <b>${unitAmount(a,a.goal)}</b></p><label>${isMoney(a)?'Goal Amount':'Goal Points'}<input id="ng" type="number" min="0" step="0.01" value="${a.goal||0}"></label><button onclick="saveGoal('${id}')">Save Goal</button><button class="secondary" onclick="hideModal()">Cancel</button>`)}
 function saveGoal(id){A(id).goal=+(document.getElementById('ng').value||0);hideModal();save()}
 function cashout(id){const a=A(id);openModal(`<h2>💵 Cash Out</h2><p>Current points: <b>${a.balance||0}</b></p><label>Points Redeemed<input id="cp" type="number" min="0"></label><label>Dollar Amount<input id="cd" type="number" min="0" step="0.01"></label><label>Cashout Type<select id="ct"><option value="Gift Card">Gift Card</option><option value="AHC">AHC</option></select></label><label>Specifics / Notes<span class="meta"> (optional)</span><textarea id="cn" rows="3" placeholder="e.g. Walmart or Venmo"></textarea></label><button onclick="saveCashout('${id}')">Record Cash-Out</button><button class="secondary" onclick="hideModal()">Cancel</button>`)}
@@ -358,6 +359,7 @@ function saveCashout(id){
  a.balance-=p;
  a.cashouts=a.cashouts||[];
  a.cashouts.push({date:today(),points:p,dollars:d,type:document.getElementById('ct')?.value||'Gift Card',note:document.getElementById('cn')?.value.trim()||'',remaining:a.balance});
+ logPoints(a,a.balance,-p,'cashout',{dollars:d});
  hideModal();save()
 }
 function cashoutHistory(id){
@@ -370,6 +372,17 @@ function cashoutHistory(id){
    return `<div class="day"><b>Cash Out #${a.cashouts.length-i}</b> — ${fmt(x.date)}<br>💵 <b>$${Number(x.dollars||0).toFixed(2)}</b> &nbsp; • &nbsp; 💰 ${Number(x.points||0)} points redeemed<br>📦 <b>${esc(x.type||'Gift Card')}</b>${x.note?` &nbsp; • &nbsp; 📝 ${esc(x.note)}`:''}<br><span class="meta">Points remaining: ${Number(x.remaining||0)} &nbsp; • &nbsp; Total cashed out through this transaction: $${cumulative.toFixed(2)}</span></div>`;
  }).join('');
  openModal(`<div style="display:flex;justify-content:space-between;align-items:center"><h2>📜 Cash Out History — ${esc(a.name)}</h2><button class="secondary" onclick="hideModal()">✕ Close</button></div><div class="stat"><span class="big">$${totalD.toFixed(2)}</span><br><span class="meta">Total cashed out</span><br><span class="meta">${totalP} total points redeemed · ${a.cashouts.length} cash-out${a.cashouts.length===1?'':'s'}</span></div>${rows||'<div class="empty">No cash-outs recorded yet.</div>'}<button class="secondary" onclick="hideModal()">← Back to App</button>`)
+}
+function pointsHistory(id){
+ const a=A(id);if(!a)return;
+ const hist=Array.isArray(a.pointsHistory)?a.pointsHistory:[];
+ const when=x=>{const d=x.at?new Date(x.at):null;return d&&!isNaN(d)?d.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):fmt(x.date||today())};
+ const rows=hist.slice().reverse().map(x=>{
+   const ch=Number(x.change||0),sign=ch>0?'+':ch<0?'−':'';
+   const label=x.kind==='cashout'?`💵 <b>Cash Out</b>${x.dollars!=null?` — $${Number(x.dollars||0).toFixed(2)}`:''}`:(ch>0?'⬆️ Points went up':ch<0?'⬇️ Points went down':'➡️ No change');
+   return `<div class="day">${label} — ${when(x)}<br><b>${sign}${unitAmount(a,Math.abs(ch))}</b> ${isMoney(a)?'':'points '}• &nbsp;Total after: <b>${unitAmount(a,x.total)}</b>${isMoney(a)?'':' points'}</div>`;
+ }).join('');
+ openModal(`<div style="display:flex;justify-content:space-between;align-items:center"><h2>📈 Points History — ${esc(a.name)}</h2><button class="secondary" onclick="hideModal()">✕ Close</button></div><div class="stat"><span class="big">${unitAmount(a,a.balance)}</span><br><span class="meta">Current ${isMoney(a)?'balance':'points'} · ${hist.length} entr${hist.length===1?'y':'ies'} recorded</span></div>${rows||'<div class="empty">No point history yet — it\'ll start building the next time you enter ending points.</div>'}<button class="secondary" onclick="hideModal()">← Back to App</button>`)
 }
 function copyValue(v){navigator.clipboard?.writeText(v).then(()=>alert('Copied!')).catch(()=>prompt('Copy this value:',v))}
 
