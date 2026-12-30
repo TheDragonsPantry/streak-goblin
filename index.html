@@ -261,15 +261,16 @@ function render(){
   ${(a.streakMode==='none'||(a.streakMode==null&&a.trackStreak===false))?'':`<div class="stat"><span class="big">🔥 ${calcStreak(a)}</span><br><span class="meta">${a.streakMode==='cycle'?'cycle day':'day streak'}</span></div>`}
   ${(a.type==='rewards'||a.type==='receipts')?(()=>{const balance=Number(a.balance||0),goal=Number(a.goal||0),diff=Math.max(goal-balance,0),pct=goal>0?Math.min(balance/goal*100,100):0;return `<div class="stat"><span class="big">💰 ${unitAmount(a,balance)}</span><br><span class="meta">current ${isMoney(a)?'balance':'points'}</span></div>${goal>0?`<div class="stat"><span class="big">🎯 ${unitAmount(a,goal)}</span><br><span class="meta">goal ${isMoney(a)?'amount':'points'}</span></div><div class="points-progress"><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-label"><span class="meta">${pct.toFixed(0)}% of goal</span><span class="meta">${diff===0?'🎉 Goal reached!':`${unitAmount(a,diff)} to go`}</span></div></div>`:''}`})():''}
   <h3>Today's Tasks</h3>
-  ${a.tasks.map(t=>`<label class="task"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${a.id}','${t.id}')"> ${esc(t.name)}</label>`).join('')}
+  ${a.tasks.map(t=>`<label class="task"><input type="checkbox" ${t.doneDate===today()?'checked':''} onchange="toggleTask('${a.id}','${t.id}')"> ${esc(t.name)}</label>`).join('')}
   ${a.code?`<div class="info">🎟️ <b>Invite Code</b> <code>${esc(a.code)}</code><button class="small" onclick="copyValue('${esc(a.code)}')">📋 Copy</button></div>`:''}
   ${a.link?`<div class="info">🔗 <b>Invite Link</b> <code>${esc(a.link)}</code><button class="small" onclick="copyValue('${esc(a.link)}')">📋 Copy</button></div>`:''}
   ${(a.type==='rewards'||a.type==='receipts')?`<div class="actions"><button onclick="points('${a.id}')">Enter Ending Points</button><button class="secondary" onclick="changeGoal('${a.id}')">🎯 Change Goal</button><button class="secondary" onclick="cashout('${a.id}')">Cash Out</button><button class="secondary" onclick="cashoutHistory('${a.id}')">📜 Cash Out History</button><button class="secondary" onclick="pointsHistory('${a.id}')">📈 Points History</button></div>`:''}
-  <div class="actions">${(a.streakMode==='none'||(a.streakMode==null&&a.trackStreak===false))?'':`<button onclick="continueStreak('${a.id}')">🔥 Continue Streak</button><button class="secondary" onclick="week('${a.id}')">📅 Week</button>`}<button class="secondary" onclick="editApp('${a.id}')">✏️ Edit</button></div>
+  <div class="actions">${(a.streakMode==='none'||(a.streakMode==null&&a.trackStreak===false))?'':`<button onclick="continueStreak('${a.id}')">🔥 Continue Streak</button><button class="secondary" onclick="week('${a.id}')">📅 Week</button>`}<button class="secondary" onclick="taskHistory('${a.id}')">✅ Task History</button><button class="secondary" onclick="editApp('${a.id}')">✏️ Edit</button></div>
   </div>
  </div>`).join(''):'<div class="empty">No apps yet. Add your first app!</div>';
 }
-function toggleTask(id,tid){const a=A(id);const t=a?.tasks.find(x=>x.id===tid);if(t)t.done=!t.done;save()}
+function toggleTask(id,tid){const a=A(id);const t=a?.tasks.find(x=>x.id===tid);if(!a||!t)return;a.taskHistory=Array.isArray(a.taskHistory)?a.taskHistory:[];if(t.doneDate===today()){t.doneDate=null;a.taskHistory=a.taskHistory.filter(x=>!(x.date===today()&&x.taskId===tid))}else{t.doneDate=today();if(!a.taskHistory.some(x=>x.date===today()&&x.taskId===tid))a.taskHistory.push({at:new Date().toISOString(),date:today(),taskId:tid,name:t.name});if(a.taskHistory.length>500)a.taskHistory=a.taskHistory.slice(-500)}delete t.done;save()}
+function taskHistory(id){const a=A(id);if(!a)return;const hist=Array.isArray(a.taskHistory)?a.taskHistory:[];const rows=hist.slice().reverse().map(x=>`<div class="day">✅ <b>${esc(x.name||'Task')}</b> — ${fmt(x.date||today())}</div>`).join('');openModal(`<div style="display:flex;justify-content:space-between;align-items:center"><h2>✅ Task History — ${esc(a.name)}</h2><button class="secondary" onclick="hideModal()">✕ Close</button></div><p class="meta">Checkboxes reset every new day. This keeps a record of the tasks you completed.</p>${rows||'<div class="empty">No completed tasks recorded yet.</div>'}<button class="secondary" onclick="hideModal()">← Back to Apps</button>`)}
 function continueStreak(id){const a=A(id);if(!a)return;a.history[today()]='complete';save()}
 function hideModal(){document.getElementById('modal').classList.remove('show')}
 function openModal(content){document.getElementById('box').innerHTML=content;document.getElementById('modal').classList.add('show')}
@@ -302,11 +303,11 @@ function addTaskField(){const d=document.createElement('div');d.className='task-
 function createApp(){
  const starting=+(document.getElementById('st').value||0);
  const yes=document.getElementById('td').value==='yes';
- const tasks=[...document.querySelectorAll('#taskBox input')].map(x=>x.value.trim()).filter(Boolean).map(name=>({id:crypto.randomUUID(),name,done:false}));
+ const tasks=[...document.querySelectorAll('#taskBox input')].map(x=>x.value.trim()).filter(Boolean).map(name=>({id:crypto.randomUUID(),name,doneDate:null}));
  const a={id:crypto.randomUUID(),name:document.getElementById('n').value.trim()||'Unnamed App',type:document.getElementById('ty').value,
-  baseStreak:starting+(yes&&starting===0?1:0),streak:starting+(yes&&starting===0?1:0),baseDate:yes?today():addDays(today(),-1),history:{},tasks:tasks.length?tasks:[{id:crypto.randomUUID(),name:'Daily check-in',done:false}],
+  baseStreak:starting+(yes&&starting===0?1:0),streak:starting+(yes&&starting===0?1:0),baseDate:yes?today():addDays(today(),-1),history:{},tasks:tasks.length?tasks:[{id:crypto.randomUUID(),name:'Daily check-in',doneDate:null}],
   code:document.getElementById('co').value.trim(),link:document.getElementById('li').value.trim(),
-  balance:+(document.getElementById('bal')?.value||0),goal:+(document.getElementById('goal')?.value||0),unit:document.querySelector('input[name=unit]:checked')?.value||'points',streakMode:document.getElementById('streakMode')?.value||'continuous',cycleLength:Math.max(1,Math.min(365,+(document.getElementById('cycleLength')?.value||7))),resetIfMissed:document.getElementById('resetIfMissed')?.checked??true,trackStreak:true,cashouts:[],earnings:{},pointsHistory:[]};
+  balance:+(document.getElementById('bal')?.value||0),goal:+(document.getElementById('goal')?.value||0),unit:document.querySelector('input[name=unit]:checked')?.value||'points',streakMode:document.getElementById('streakMode')?.value||'continuous',cycleLength:Math.max(1,Math.min(365,+(document.getElementById('cycleLength')?.value||7))),resetIfMissed:document.getElementById('resetIfMissed')?.checked??true,trackStreak:true,cashouts:[],earnings:{},pointsHistory:[],taskHistory:[]};
  if(yes)a.history[today()]='complete';
  apps.push(a);hideModal();save();
 }
@@ -334,8 +335,8 @@ function saveEdit(id){
  const a=A(id);a.name=document.getElementById('en').value.trim()||a.name;const oldType=a.type;a.type=document.getElementById('etype').value;a.unit=document.querySelector('input[name=eunit]:checked')?.value||a.unit||'points';a.streakMode=document.getElementById('editStreakMode')?.value||'continuous';a.cycleLength=Math.max(1,Math.min(365,+(document.getElementById('editCycleLength')?.value||7)));a.resetIfMissed=document.getElementById('editResetIfMissed')?.checked??true;a.trackStreak=a.streakMode!=='none';a.baseStreak=+(document.getElementById('es').value||0);if(a.type==='rewards'||a.type==='receipts'){a.balance=+(document.getElementById('eb')?.value??a.balance??0);a.goal=+(document.getElementById('eg')?.value??a.goal??0)}
  a.code=document.getElementById('ec').value.trim();a.link=document.getElementById('el').value.trim();
 
- a.tasks=[...document.querySelectorAll('#editTasks input')].map(x=>({id:x.dataset.id||crypto.randomUUID(),name:x.value.trim(),done:false})).filter(x=>x.name);
- if(!a.tasks.length)a.tasks=[{id:crypto.randomUUID(),name:'Daily check-in',done:false}];
+ const oldTasks=new Map((a.tasks||[]).map(t=>[t.id,t]));a.tasks=[...document.querySelectorAll('#editTasks input')].map(x=>{const old=oldTasks.get(x.dataset.id);return{id:x.dataset.id||crypto.randomUUID(),name:x.value.trim(),doneDate:old?.doneDate||null}}).filter(x=>x.name);
+ if(!a.tasks.length)a.tasks=[{id:crypto.randomUUID(),name:'Daily check-in',doneDate:null}];
  hideModal();save();
 }
 function deleteApp(id){const a=A(id);if(!a)return;if(confirm(`Delete "${a.name}" and all of its Streak Goblin history? This cannot be undone.`)){apps=apps.filter(x=>x.id!==id);hideModal();save()}}
